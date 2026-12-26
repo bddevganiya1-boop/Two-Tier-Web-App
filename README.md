@@ -241,3 +241,36 @@ docker compose down
 # Stop and remove containers, network, AND delete the database volume
 docker compose down -v
 ```
+
+
+## Troubleshooting flow: where it broke, the command, the fix
+
+### Problem 1: App crashed on startup (database not ready)
+**Symptom:** Flask container exited immediately with a MySQL connection error.
+**Debug commands:**
+```bash
+docker compose ps -a
+docker compose logs web --tail=30
+docker compose logs db --tail=30
+```
+**Root cause:** MySQL takes seconds to initialise; the app tried to connect before the database accepted connections.
+**Fix:** Added a MySQL healthcheck and `depends_on: condition: service_healthy`, so the app starts only when MySQL truly accepts connections.
+**Verify:**
+```bash
+docker compose up -d
+curl http://localhost:<app-port>/api/health
+```
+
+### Problem 2: Data disappeared when containers were removed
+**Symptom:** Records vanished after `docker compose down`.
+**Root cause:** Database files lived in the container's writable layer, which is deleted with the container.
+**Fix:** Mounted a named Docker volume for MySQL data so it survives container removal.
+**Verify:**
+```bash
+docker volume ls
+docker compose down && docker compose up -d
+curl http://localhost:<app-port>/api/health   # data still there
+```
+
+### Problem 3: Credentials in code
+**Fix:** Moved all credentials to a `.env` file (kept out of Git), ran the app as a non-root user, and kept the database reachable only on the internal bridge network via DNS name `db:3306` — never exposed publicly.
