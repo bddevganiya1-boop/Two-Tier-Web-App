@@ -1,3 +1,11 @@
+## What this is
+A containerized two-tier application (Flask + MySQL 8.0) demonstrating Docker Compose bridge networking with internal DNS, persistent named volumes, and healthcheck-based startup ordering.
+
+## How it deploys
+`docker compose up --build -d` — App: http://localhost:5000 · Health: http://localhost:5000/api/health
+
+---
+
 # Containerized Two-Tier Web Application
 
 > **Tech Stack:** Docker | Docker Compose | Flask (Python 3.11) | MySQL 8.0 | Linux
